@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#F2EEE5" />
+  <title>하원길 v2 — 하원 시간표 & 동네 학원 후기 (프로토타입)</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&display=swap" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <link rel="stylesheet" href="v2/styles.css" />
+</head>
+<body class="v2">
+  <a href="#main" class="sr-only" id="skip">본문으로 건너뛰기</a>
+
+  <nav class="tabbar" aria-label="주요 메뉴">
+    <div class="rail-brand" aria-hidden="true"><span class="rail-mark"></span><span class="rail-word">하원길</span></div>
+    <ul>
+      <li><a href="#/" data-tab="schedule"><span data-icon="calendar"></span><span class="tl-t">시간표</span></a></li>
+      <li><a href="#/explore" data-tab="explore"><span data-icon="search"></span><span class="tl-t">학원 찾기</span></a></li>
+      <li><a href="#/family" data-tab="family"><span data-icon="users"></span><span class="tl-t">우리 가족</span></a></li>
+      <li class="tab-cmd-li"><button type="button" class="tab-cmd" data-act="cmdk" aria-label="빠른 이동 (단축키 Ctrl+K)" aria-keyshortcuts="Control+K Meta+K"><span data-icon="command"></span><span class="tl-t">빠른 이동</span><kbd class="kbd rail-only">⌘K</kbd></button></li>
+    </ul>
+    <p class="rail-foot rail-only" aria-hidden="true"><kbd class="kbd">?</kbd> 단축키</p>
+  </nav>
+
+  <main id="main" tabindex="-1"></main>
+
+  <dialog class="sheet" id="sheet" aria-labelledby="sheet-title"></dialog>
+  <dialog class="cmdk" id="cmdk" aria-label="빠른 이동"></dialog>
+  <div class="toast-wrap" aria-live="polite" id="toast"></div>
+
+  <!-- 데이터·계산 엔진은 v1과 같은 파일을 쓴다(동작 동일). 화면만 v2. -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="data.js"></script>
+  <script src="core.js"></script>
+  <script src="v2/app.js"></script>
+</body>
+</html>
