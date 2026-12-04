@@ -1,0 +1,19 @@
+# 의존성
+node_modules/
+tools/node_modules/
+
+# 자동 생성되는 점검 결과
+tools/screens/
+tools/.flow-gate/
+
+# 보관(사용 안 함)
+_archive/
+
+# 로컬 작업 상태
+.omc/
+.claude/settings.local.json
+
+# 파이썬·OS 부산물
+__pycache__/
+*.pyc
+.DS_Store

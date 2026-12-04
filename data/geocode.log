@@ -1,0 +1,16 @@
+  geocoded 20/242
+  geocoded 40/242
+  geocoded 60/242
+geocode error 서울특별시 용산구 한강대로76길 7-6 HTTP Error 503: first byte timeout
+  geocoded 80/242
+  geocoded 100/242
+  geocoded 120/242
+  geocoded 140/242
+  geocoded 160/242
+  geocoded 180/242
+  geocoded 200/242
+  geocoded 220/242
+  geocoded 240/242
+academies 242 [('english', 48), ('music', 47), ('art', 34), ('tutoring', 33), ('math', 26), ('reading', 26), ('dance', 9), ('etc', 8), ('adult', 8), ('coding', 2), ('study_room', 1)]
+geo [('address', 234), ('dong', 6), ('street', 1), ('none', 1)]
+schools 0 []

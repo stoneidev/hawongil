@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#2563EB" />
+  <title>하원길 — 하원 시간표 & 동네 학원 후기 (프로토타입)</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <link rel="stylesheet" href="styles.css?v=3387555e" />
+</head>
+<body>
+  <a href="#main" class="sr-only" id="skip">본문으로 건너뛰기</a>
+  <main id="main" tabindex="-1"></main>
+
+  <nav class="tabbar" aria-label="주요 메뉴">
+    <ul>
+      <li><a href="#/" data-tab="schedule"><span data-icon="calendar"></span>시간표</a></li>
+      <li><a href="#/explore" data-tab="explore"><span data-icon="search"></span>학원 찾기</a></li>
+      <li><a href="#/family" data-tab="family"><span data-icon="users"></span>우리 가족</a></li>
+    </ul>
+  </nav>
+
+  <dialog class="sheet" id="sheet" aria-labelledby="sheet-title"></dialog>
+  <div class="toast-wrap" aria-live="polite" id="toast"></div>
+
+  <!-- 순서 중요: 데이터 → 핵심 로직 → 화면 (file:// 로 열어도 동작하도록 classic script 사용) -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="data.js?v=88b82adc"></script>
+  <script src="core.js?v=c98a631c"></script>
+  <script src="app.js?v=b78e2620"></script>
+</body>
+</html>

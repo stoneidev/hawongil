@@ -1,0 +1,814 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>하원길 — 하교부터 퇴근까지, 빈 시간 없이</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
+<style>
+:root{
+  --bg:#070b16; --bg2:#0d1326; --ink:#eef2ff; --dim:#9aa6c7; --faint:#5b6787;
+  --blue:#3b82f6; --blue2:#60a5fa; --cyan:#22d3ee; --green:#34d399; --amber:#fbbf24; --red:#f87171; --violet:#a78bfa;
+  --font:'Pretendard Variable',Pretendard,'Apple SD Gothic Neo','Noto Sans KR',system-ui,sans-serif;
+  --ease:cubic-bezier(.22,1,.36,1); --ease2:cubic-bezier(.65,0,.35,1);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);color:var(--ink);font-family:var(--font);overflow:hidden;word-break:keep-all;-webkit-font-smoothing:antialiased}
+#bg{position:fixed;inset:0;z-index:0}
+/* 1600×900 무대를 창 크기에 맞춰 축소·확대 */
+#stage{position:fixed;left:50%;top:50%;width:1600px;height:900px;transform-origin:0 0;z-index:1}
+.slide{position:absolute;inset:0;padding:96px 120px;opacity:0;pointer-events:none;visibility:hidden;
+  clip-path:circle(0% at var(--cx,50%) var(--cy,50%));transition:clip-path 1.1s var(--ease2),opacity .6s ease,visibility 0s 1.1s}
+.slide.active{opacity:1;pointer-events:auto;visibility:visible;clip-path:circle(150% at var(--cx,50%) var(--cy,50%));transition:clip-path 1.1s var(--ease2),opacity .4s ease,visibility 0s}
+.slide.leaving{opacity:0;transform:scale(.96);filter:blur(6px);transition:opacity .7s ease,transform .9s var(--ease),filter .7s ease;clip-path:circle(150% at 50% 50%);visibility:visible}
+/* 등장 애니메이션: .active 안에서 data-d(ms) 순서로 */
+.r{opacity:0;transform:translateY(28px);transition:opacity .9s var(--ease),transform 1.1s var(--ease)}
+.r.l{transform:translateX(-40px)} .r.s{transform:scale(.86)} .r.b{filter:blur(12px);transform:none}
+.active .r{opacity:1;transform:none;filter:none}
+.kicker{font-size:22px;font-weight:700;letter-spacing:.2em;color:var(--blue2);text-transform:uppercase}
+h1{font-size:132px;line-height:1.02;font-weight:850;letter-spacing:-.04em}
+h2{font-size:76px;line-height:1.1;font-weight:800;letter-spacing:-.03em}
+h3{font-size:34px;font-weight:750;letter-spacing:-.02em}
+p.lead{font-size:34px;line-height:1.55;color:var(--dim);font-weight:450}
+.grad{background:linear-gradient(100deg,#fff 0%,var(--blue2) 45%,var(--cyan) 70%,var(--green) 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.amber{color:var(--amber)} .green{color:var(--green)} .blue{color:var(--blue2)} .dim{color:var(--dim)} .red{color:var(--red)}
+.tab{font-variant-numeric:tabular-nums}
+.glass{background:linear-gradient(160deg,rgba(255,255,255,.07),rgba(255,255,255,.02));border:1px solid rgba(255,255,255,.1);border-radius:28px;backdrop-filter:blur(10px)}
+.src{position:absolute;left:120px;bottom:44px;font-size:16px;color:var(--faint)}
+svg{overflow:visible}
+
+/* HUD */
+#hud{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;align-items:center;gap:18px;padding:18px 28px;color:var(--faint);font-size:15px;pointer-events:none}
+#bar{position:fixed;left:0;top:0;height:4px;background:linear-gradient(90deg,var(--blue),var(--cyan),var(--green));z-index:6;transition:width .9s var(--ease)}
+#hud .keys{margin-left:auto;opacity:.8}
+#dots{display:flex;gap:8px;pointer-events:auto}
+#dots button{width:9px;height:9px;border-radius:50%;border:0;background:rgba(255,255,255,.18);cursor:pointer;transition:all .4s var(--ease)}
+#dots button[aria-current=true]{width:28px;border-radius:6px;background:var(--blue2)}
+.navbtn{position:fixed;top:50%;z-index:5;width:56px;height:56px;margin-top:-28px;border-radius:50%;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:var(--dim);cursor:pointer;font-size:22px;opacity:.0;transition:opacity .3s}
+body:hover .navbtn{opacity:.8} #prev{left:18px} #next{right:18px}
+
+/* ---------- 1. 표지 ---------- */
+#s-title{display:flex;flex-direction:column;justify-content:center}
+#s-title .logo{display:flex;align-items:center;gap:22px;margin-bottom:44px}
+#s-title .mark{width:96px;height:96px;border-radius:28px;background:linear-gradient(140deg,var(--blue),#1d4ed8);display:grid;place-items:center;box-shadow:0 0 80px rgba(59,130,246,.55)}
+#s-title .mark svg{width:58px;height:58px}
+#s-title .word{font-size:44px;font-weight:800;letter-spacing:-.02em}
+#s-title h1{font-size:150px}
+#s-title .route{position:absolute;right:60px;top:120px;width:640px;height:660px}
+.route path.road{stroke-dasharray:1400;stroke-dashoffset:1400}
+.active .route path.road{animation:draw 3.2s .6s var(--ease2) forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+.route .stop{opacity:0;transform-box:fill-box;transform-origin:center;transform:scale(0)}
+.active .route .stop{animation:pop .7s var(--ease) forwards}
+@keyframes pop{60%{opacity:1;transform:scale(1.25)}to{opacity:1;transform:scale(1)}}
+.route .runner{offset-path:path('M60 600 C 160 520, 120 420, 250 380 S 420 300, 400 210 S 520 80, 590 60');offset-distance:0%;opacity:0}
+.active .route .runner{animation:run 4.6s 1.2s var(--ease2) infinite}
+@keyframes run{0%{offset-distance:0%;opacity:0}8%{opacity:1}88%{opacity:1}100%{offset-distance:100%;opacity:0}}
+
+/* ---------- 2. 13시 절벽 ---------- */
+#s-cliff .clock{position:absolute;right:130px;top:120px;width:540px;height:540px}
+#s-cliff .sky{position:absolute;inset:0;pointer-events:none;background:radial-gradient(70% 80% at 75% 40%,rgba(251,146,60,.28),transparent 70%);opacity:0}
+#s-cliff .night{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(2,6,23,.0),rgba(2,6,23,.55));opacity:0}
+#s-cliff .digital{font-size:44px;font-weight:800;fill:#fbbf24;text-anchor:middle;font-variant-numeric:tabular-nums;letter-spacing:.02em}
+#s-cliff .q{opacity:0;transform:translateY(20px);transition:opacity 1.2s var(--ease),transform 1.2s var(--ease)}
+#s-cliff .q.on{opacity:1;transform:none}
+#s-cliff .bigh{font-size:220px;font-weight:900;line-height:1;letter-spacing:-.05em}
+#s-cliff .track{position:absolute;left:120px;right:120px;bottom:96px;height:64px}
+#s-cliff .track .line{position:absolute;left:0;right:0;top:30px;height:4px;background:rgba(255,255,255,.12);border-radius:2px}
+#s-cliff .track .void{position:absolute;left:0;top:22px;height:20px;width:0;border-radius:10px;background:repeating-linear-gradient(90deg,var(--amber) 0 14px,transparent 14px 24px);opacity:.9;box-shadow:0 0 24px rgba(251,191,36,.35)}
+#s-cliff .track .lab{position:absolute;top:-34px;font-size:20px;font-weight:700}
+
+/* ---------- 3. 숫자 ---------- */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:28px;margin-top:70px}
+.stat{padding:40px 34px;min-height:330px;display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden}
+.stat .n{font-size:96px;font-weight:850;letter-spacing:-.04em;line-height:1}
+.stat .u{font-size:38px;font-weight:700;margin-left:4px}
+.stat .t{font-size:24px;color:var(--dim);line-height:1.5}
+.stat .fill{position:absolute;left:0;bottom:0;height:6px;width:0;transition:width 2.2s .9s var(--ease2)}
+.active .stat .fill{width:var(--w)}
+
+/* ---------- 4. 네트워크 ---------- */
+#s-net svg.net{position:absolute;right:80px;top:80px;width:820px;height:740px}
+#s-net .edge{stroke:rgba(147,197,253,.35);stroke-width:2;stroke-dasharray:400;stroke-dashoffset:400}
+.active#s-net .edge{animation:draw 1.6s var(--ease2) forwards}
+#s-net .node{opacity:0}
+.active#s-net .node{animation:fadein .6s ease forwards}
+@keyframes fadein{to{opacity:1}}
+#s-net .pulse{transform-box:fill-box;transform-origin:center}
+.active#s-net .pulse{animation:pulse 2.2s 2.6s ease-out infinite}
+@keyframes pulse{0%{transform:scale(1);opacity:.8}100%{transform:scale(3.2);opacity:0}}
+#s-net .msg{opacity:0}
+.active#s-net .msg{animation:msgfly 2.8s linear infinite}
+@keyframes msgfly{0%{opacity:0}10%{opacity:1}90%{opacity:1}100%{opacity:0}}
+
+/* ---------- 5. 경쟁 지도 ---------- */
+#s-map .quad{position:absolute;left:120px;top:280px;width:1360px;height:540px}
+.qdot{opacity:0;transform-box:fill-box;transform-origin:center;transform:scale(0)}
+.active .qdot{animation:pop .8s var(--ease) forwards}
+#s-map .star{opacity:0}
+.active#s-map .star{animation:star 1.4s 2.4s var(--ease) forwards}
+@keyframes star{0%{opacity:0;transform:scale(.2) rotate(-90deg)}70%{opacity:1;transform:scale(1.2)}100%{opacity:1;transform:scale(1)}}
+#s-map .star{transform-box:fill-box;transform-origin:center}
+#s-map .halo{transform-box:fill-box;transform-origin:center;opacity:0}
+.active#s-map .halo{animation:pulse 2.4s 3.2s ease-out infinite}
+
+/* ---------- 6. 인사이트 ---------- */
+#s-insight{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center}
+#s-insight .strike{position:relative;display:inline-block;color:var(--faint)}
+#s-insight .strike::after{content:'';position:absolute;left:-2%;top:54%;height:8px;width:0;background:var(--red);border-radius:4px;transition:width .9s 1.2s var(--ease2)}
+.active#s-insight .strike::after{width:104%}
+
+/* ---------- 7. 데이터 지도 ---------- */
+#s-data canvas{position:absolute;right:60px;top:60px;width:900px;height:780px}
+#s-data .legend{display:grid;grid-template-columns:1fr 1fr;gap:14px 28px;margin-top:40px;width:520px}
+#s-data .legend div{display:flex;align-items:center;gap:12px;font-size:22px;color:var(--dim)}
+#s-data .legend i{width:14px;height:14px;border-radius:50%;display:inline-block}
+#s-data .legend b{color:var(--ink);margin-left:auto}
+
+/* ---------- 8. 세 기둥 ---------- */
+.pillars{display:grid;grid-template-columns:repeat(3,1fr);gap:30px;margin-top:64px}
+.pillar{padding:44px 40px;min-height:470px;position:relative;overflow:hidden}
+.pillar .ic{width:76px;height:76px;border-radius:22px;display:grid;place-items:center;margin-bottom:34px}
+.pillar .ic svg{width:40px;height:40px}
+.pillar p{font-size:24px;color:var(--dim);line-height:1.6;margin-top:16px}
+.pillar .no{position:absolute;right:30px;top:10px;font-size:140px;font-weight:900;color:rgba(255,255,255,.04)}
+.pillar:hover{transform:translateY(-6px)}
+
+/* ---------- 9. 데모 타임라인 ---------- */
+#s-demo .tl{position:absolute;left:120px;right:120px;top:350px;height:380px}
+#s-demo .axis{position:absolute;left:0;right:0;top:0;display:flex;justify-content:space-between;font-size:20px;color:var(--faint)}
+#s-demo .lane{position:absolute;left:0;right:0;height:96px}
+#s-demo .lane .nm{position:absolute;left:0;top:-34px;font-size:22px;font-weight:700}
+#s-demo .rail{position:absolute;inset:0;border-radius:20px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07)}
+#s-demo .blk{position:absolute;top:10px;bottom:10px;border-radius:14px;padding:12px 16px;font-size:20px;font-weight:700;overflow:hidden;white-space:nowrap;
+  transform:translateY(-140%);opacity:0;transition:transform .9s var(--ease),opacity .6s}
+#s-demo .blk small{display:block;font-size:16px;font-weight:500;opacity:.85}
+.active#s-demo .blk.in{transform:none;opacity:1}
+#s-demo .gap{position:absolute;top:10px;bottom:10px;border-radius:14px;border:3px dashed var(--amber);background:rgba(251,191,36,.08);color:var(--amber);display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:800;opacity:0;transition:opacity .6s, border-color .6s, background .6s, color .6s}
+#s-demo .gap.on{opacity:1;animation:gappulse 1.4s ease-in-out infinite}
+#s-demo .gap.done{border-color:var(--green);background:rgba(52,211,153,.12);color:var(--green);animation:none;border-style:solid}
+@keyframes gappulse{50%{box-shadow:0 0 0 10px rgba(251,191,36,.12)}}
+#s-demo .status{position:absolute;left:120px;bottom:110px;font-size:30px;font-weight:750;display:flex;align-items:center;gap:16px}
+#s-demo .meter{position:absolute;left:120px;right:120px;bottom:80px;height:10px;border-radius:5px;background:rgba(255,255,255,.08);overflow:hidden}
+#s-demo .meter span{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--green),var(--cyan));transition:width 1.2s var(--ease2)}
+#s-demo .cursor{position:absolute;width:34px;height:34px;pointer-events:none;opacity:0;transition:left 1s var(--ease2),top 1s var(--ease2),opacity .3s;z-index:3}
+
+/* ---------- 10. 시작 흐름 ---------- */
+#s-flow .steps{display:flex;gap:18px;margin-top:80px;position:relative}
+#s-flow .step{flex:1;padding:30px 24px;min-height:300px;position:relative}
+#s-flow .step .k{font-size:18px;color:var(--blue2);font-weight:800;letter-spacing:.1em}
+#s-flow .step h3{font-size:30px;margin:14px 0 12px}
+#s-flow .step p{font-size:20px;color:var(--dim);line-height:1.55}
+#s-flow .track{position:absolute;left:0;right:0;top:-34px;height:6px;border-radius:3px;background:rgba(255,255,255,.08);overflow:hidden}
+#s-flow .track span{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--blue),var(--cyan));transition:width 3.4s .8s var(--ease2)}
+.active#s-flow .track span{width:100%}
+#s-flow .chips{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
+#s-flow .chips span{font-size:16px;padding:6px 10px;border-radius:10px;background:rgba(96,165,250,.14);color:var(--blue2);font-weight:700}
+
+/* ---------- 11. 상태도 ---------- */
+#s-life svg{position:absolute;left:80px;top:240px;width:1440px;height:560px}
+#s-life .st rect{fill:rgba(255,255,255,.05);stroke:rgba(255,255,255,.18);stroke-width:2}
+#s-life .st text{fill:var(--ink);font-size:30px;font-weight:800;text-anchor:middle}
+#s-life .st.hot rect{stroke:var(--blue2);fill:rgba(59,130,246,.16)}
+#s-life .ed{stroke:rgba(147,197,253,.45);stroke-width:3;fill:none;marker-end:url(#arr)}
+#s-life .el{fill:var(--dim);font-size:20px;font-weight:600;text-anchor:middle}
+#s-life .traveler{offset-rotate:0deg}
+
+/* ---------- 12. 신뢰 ---------- */
+.trust{display:grid;grid-template-columns:1fr 1fr;gap:26px;margin-top:56px}
+.trust .t{padding:34px 36px;display:flex;gap:26px;align-items:flex-start}
+.trust .t .ic{flex:0 0 64px;height:64px;border-radius:18px;display:grid;place-items:center}
+.trust .t .ic svg{width:34px;height:34px}
+.trust h3{font-size:30px}
+.trust p{font-size:22px;color:var(--dim);line-height:1.55;margin-top:8px}
+
+/* ---------- 13. 수익 ---------- */
+#s-bm .flowchart{position:absolute;left:120px;right:120px;top:300px;height:480px}
+#s-bm .actor{position:absolute;width:330px;padding:30px;text-align:center}
+#s-bm .actor h3{font-size:34px} #s-bm .actor p{font-size:20px;color:var(--dim);margin-top:8px;line-height:1.5}
+#s-bm .money{position:absolute;font-size:22px;font-weight:800;padding:10px 18px;border-radius:999px}
+#s-bm .coin{position:absolute;width:18px;height:18px;border-radius:50%;background:var(--amber);box-shadow:0 0 18px var(--amber);opacity:0}
+.active#s-bm .coin{animation:coin 2.6s linear infinite}
+@keyframes coin{0%{opacity:0;offset-distance:0%}10%{opacity:1}90%{opacity:1}100%{opacity:0;offset-distance:100%}}
+
+/* ---------- 14. 검증 ---------- */
+#s-proof .grid32{display:grid;grid-template-columns:repeat(16,1fr);gap:10px;width:760px;margin-top:40px}
+#s-proof .grid32 i{aspect-ratio:1;border-radius:8px;background:rgba(255,255,255,.07);transition:background .4s, box-shadow .4s, transform .5s var(--ease)}
+#s-proof .grid32 i.ok{background:var(--green);box-shadow:0 0 16px rgba(52,211,153,.6);transform:scale(1.06)}
+#s-proof .nums{position:absolute;right:120px;top:350px;display:grid;gap:22px;width:540px}
+#s-proof .nums .glass{padding:22px 30px;display:flex;align-items:center;gap:22px}
+#s-proof .nums b{font-size:68px;font-weight:850;letter-spacing:-.03em;min-width:120px}
+#s-proof .nums span{font-size:24px;color:var(--dim)}
+#s-proof .bugs{margin-top:40px;width:760px;font-size:22px;color:var(--dim);line-height:1.7}
+#s-proof .bugs li{list-style:none;padding-left:30px;position:relative}
+#s-proof .bugs li::before{content:'';position:absolute;left:0;top:13px;width:14px;height:14px;border-radius:4px;background:var(--red);box-shadow:0 0 0 0 var(--red)}
+#s-proof .bugs li.fixed::before{background:var(--green)}
+
+/* ---------- 15. 로드맵 ---------- */
+#s-road .road{position:absolute;left:120px;right:120px;top:380px;height:6px;border-radius:3px;background:rgba(255,255,255,.1)}
+#s-road .road span{display:block;height:100%;width:0;border-radius:3px;background:linear-gradient(90deg,var(--green),var(--blue),var(--violet));transition:width 3s .6s var(--ease2)}
+.active#s-road .road span{width:100%}
+#s-road .ms{position:absolute;top:350px;width:300px}
+#s-road .ms{z-index:1}
+#s-road .ms .dot{width:66px;height:66px;border-radius:50%;display:grid;place-items:center;font-weight:900;font-size:24px;margin-bottom:28px;border:3px solid var(--bg);box-shadow:0 0 0 3px currentColor, 0 0 30px currentColor;background-color:var(--bg)!important;background-image:radial-gradient(circle, rgba(255,255,255,.08), transparent 70%)}
+#s-road .ms h3{font-size:30px} #s-road .ms p{font-size:20px;color:var(--dim);margin-top:10px;line-height:1.55}
+
+/* ---------- 16. 마지막 ---------- */
+#s-end{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center}
+#s-end h1{font-size:108px}
+#s-end .sig{margin-top:60px;display:flex;align-items:center;gap:18px;font-size:26px;color:var(--dim)}
+
+/* ===== 시네마틱 레이어 ===== */
+/* 카메라 컷: 나가는 장면은 앞으로 밀리며 흐려지고, 들어오는 장면은 살짝 멀리서 다가온 뒤 천천히 밀고 들어간다 */
+.slide{clip-path:none!important;transform:scale(1.06);filter:blur(14px) brightness(.3);transition:opacity .9s ease,transform 1.6s var(--ease),filter 1.1s ease,visibility 0s 1.6s}
+.slide.active{transform:scale(1);filter:none;transition:opacity 1s ease .35s,transform 1.8s var(--ease) .35s,filter 1.2s ease .35s,visibility 0s}
+.slide.active.settled{animation:push 14s linear forwards}
+@keyframes push{from{transform:scale(1)}to{transform:scale(1.035)}}
+.slide.leaving{opacity:0;transform:scale(1.12)!important;filter:blur(18px) brightness(.2)!important;transition:opacity .55s ease,transform .9s var(--ease),filter .6s ease}
+/* 제목: 보이지 않는 선 아래에서 솟아오르며 자간이 조여진다 */
+h1.r,h2.r{clip-path:inset(0 0 100% 0);transform:translateY(40px);letter-spacing:.04em;transition:clip-path 1.3s var(--ease2),transform 1.4s var(--ease),letter-spacing 2.2s var(--ease),opacity .2s}
+.active h1.r{clip-path:inset(-10% -5% -20% -5%);transform:none;letter-spacing:-.04em}
+.active h2.r{clip-path:inset(-10% -5% -20% -5%);transform:none;letter-spacing:-.03em}
+/* 큰 숫자: 흐릿하고 크게 들어와 박힌다 */
+[data-count]{display:inline-block}
+.active .r [data-count],.active [data-count].r{animation:slam 1.1s var(--ease) .45s both}
+@keyframes slam{0%{transform:scale(1.9);filter:blur(16px);opacity:0}55%{transform:scale(.96);filter:blur(0);opacity:1}100%{transform:scale(1)}}
+/* 색 보정 뒷빛 + 그레인 + 비네트 */
+#tint{position:fixed;inset:0;z-index:0;pointer-events:none;background:radial-gradient(60% 70% at var(--tx,30%) var(--ty,35%),var(--tc,rgba(59,130,246,.22)),transparent 70%),radial-gradient(50% 60% at 85% 90%,rgba(251,191,36,.08),transparent 70%);transition:background 2s ease}
+#grain{position:fixed;inset:0;width:100%;height:100%;z-index:8;pointer-events:none;opacity:.09;mix-blend-mode:overlay}
+#vig{position:fixed;inset:0;z-index:7;pointer-events:none;background:radial-gradient(ellipse at center,transparent 50%,rgba(0,0,0,.7) 100%)}
+/* 아나모픽 플레어 */
+#flare{position:fixed;left:-60%;top:var(--fy,46%);width:60%;height:3px;z-index:9;pointer-events:none;opacity:0;
+  background:linear-gradient(90deg,transparent,rgba(96,165,250,.0) 10%,rgba(147,197,253,.9) 50%,rgba(96,165,250,0) 90%,transparent);box-shadow:0 0 30px 6px rgba(96,165,250,.55),0 0 120px 30px rgba(34,211,238,.18);filter:blur(.6px)}
+#flare.go{animation:flare 2.4s var(--ease2) forwards}
+@keyframes flare{0%{left:-60%;opacity:0}20%{opacity:1}80%{opacity:.9}100%{left:110%;opacity:0}}
+/* 스포트라이트 */
+.spot::before{content:'';position:absolute;inset:-20%;background:radial-gradient(circle at 50% 45%,rgba(255,255,255,.09),transparent 38%);opacity:0;transform:scale(.6);transition:opacity 2s ease .6s,transform 3s var(--ease) .6s;pointer-events:none}
+.spot.active::before{opacity:1;transform:scale(1)}
+/* 충격파 */
+.shock{position:fixed;width:20px;height:20px;border-radius:50%;border:2px solid rgba(147,197,253,.7);z-index:9;pointer-events:none;transform:translate(-50%,-50%) scale(0);animation:shock 1.4s var(--ease) forwards}
+@keyframes shock{to{transform:translate(-50%,-50%) scale(40);opacity:0}}
+/* 깊이감: 마우스 시차 */
+.depth{transition:transform 1.2s var(--ease)}
+#sound{position:fixed;right:24px;top:20px;z-index:12;font:inherit;font-size:14px;color:var(--faint);background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);border-radius:999px;padding:8px 14px;cursor:pointer}
+
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation-duration:1ms!important;animation-iteration-count:1!important;transition-duration:1ms!important}
+}
+</style>
+</head>
+<body>
+<canvas id="bg" aria-hidden="true"></canvas>
+<div id="tint" aria-hidden="true"></div><canvas id="grain" aria-hidden="true"></canvas><div id="vig" aria-hidden="true"></div><div id="flare" aria-hidden="true"></div>
+<button id="sound" aria-pressed="false">소리 꺼짐 · S</button>
+<div id="bar" style="width:0"></div>
+<main id="stage" aria-live="polite">
+
+<!-- 1 표지 -->
+<section class="slide" id="s-title" aria-label="표지">
+  <div class="logo r" style="transition-delay:.1s">
+    <div class="mark"><svg viewBox="0 0 64 64" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"><path d="M12 46c10-18 18-26 20-26s10 8 20 26"/><circle cx="16" cy="18" r="5" fill="#fff" stroke="none"/><circle cx="48" cy="18" r="5" fill="#fcd34d" stroke="none"/></svg></div>
+    <div class="word">하원길</div>
+  </div>
+  <h1 class="r" style="transition-delay:.35s">하교부터 퇴근까지,<br><span class="grad">빈 시간 없이.</span></h1>
+  <p class="lead r" style="margin-top:44px;max-width:860px;transition-delay:.7s">엄마들 단톡방에 없어도 괜찮아요.<br>우리 아이 하원 동선을 같이 짜 드릴게요.</p>
+  <svg class="route" viewBox="0 0 650 660" aria-hidden="true">
+    <defs><linearGradient id="rg" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#22d3ee"/><stop offset=".5" stop-color="#3b82f6"/><stop offset="1" stop-color="#34d399"/></linearGradient>
+      <filter id="glow"><feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+    <path d="M60 600 C 160 520, 120 420, 250 380 S 420 300, 400 210 S 520 80, 590 60" stroke="rgba(255,255,255,.06)" stroke-width="34" fill="none" stroke-linecap="round"/>
+    <path class="road" d="M60 600 C 160 520, 120 420, 250 380 S 420 300, 400 210 S 520 80, 590 60" stroke="url(#rg)" stroke-width="6" fill="none" stroke-linecap="round" filter="url(#glow)"/>
+    <g class="stop" style="animation-delay:.9s"><circle cx="60" cy="600" r="18" fill="#3b82f6"/><text x="92" y="608" fill="#cfe0ff" font-size="22" font-weight="700">13:00 학교</text></g>
+    <g class="stop" style="animation-delay:1.7s"><circle cx="250" cy="380" r="14" fill="#22d3ee"/><text x="282" y="388" fill="#cfe0ff" font-size="22" font-weight="700">태권도</text></g>
+    <g class="stop" style="animation-delay:2.4s"><circle cx="400" cy="210" r="14" fill="#60a5fa"/><text x="430" y="218" fill="#cfe0ff" font-size="22" font-weight="700">영어</text></g>
+    <g class="stop" style="animation-delay:3.2s"><circle cx="590" cy="60" r="18" fill="#34d399"/><text x="470" y="30" fill="#cfe0ff" font-size="22" font-weight="700">19:00 엄마 귀가</text></g>
+    <circle class="runner" r="9" fill="#fff" filter="url(#glow)"/>
+  </svg>
+</section>
+
+<!-- 2 13시 절벽 -->
+<section class="slide" id="s-cliff" aria-label="오후 1시의 절벽">
+  <div class="kicker r">The 1 PM cliff</div>
+  <h2 class="r" style="margin-top:22px;transition-delay:.2s">초1은 <span class="amber">13시</span>에 하교합니다.<br>엄마는 <span class="green">19시</span>에 옵니다.</h2>
+  <div class="r" style="margin-top:40px;transition-delay:.5s"><span class="bigh tab" id="clkhours">0</span><span style="font-size:70px;font-weight:800;margin-left:10px">시간</span></div>
+  <p class="lead q" id="clkq" style="max-width:700px">그 사이, 아이는 어디에 있을까요?</p>
+  <div class="sky"></div><div class="night"></div>
+  <svg class="clock" viewBox="0 0 620 620" aria-hidden="true">
+    <defs><filter id="hg" filterUnits="userSpaceOnUse" x="0" y="0" width="620" height="620"><feGaussianBlur stdDeviation="7" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+    <circle cx="310" cy="310" r="262" fill="none" stroke="rgba(255,255,255,.06)" stroke-width="34"/>
+    <g id="ticks"></g>
+    <circle id="clkarc" cx="310" cy="310" r="262" fill="none" stroke="#fbbf24" stroke-width="34" stroke-linecap="round" transform="rotate(-60 310 310)" stroke-dasharray="1646" stroke-dashoffset="1646" filter="url(#hg)"/>
+    <g fill="#5b6787" font-size="30" font-weight="800" text-anchor="middle" dominant-baseline="middle">
+      <text x="310" y="108">12</text><text x="512" y="310">3</text><text x="310" y="512">6</text><text x="108" y="310">9</text>
+      <text id="n1" x="411" y="135">1</text><text id="n7" x="209" y="485">7</text></g>
+    <g id="clkhand" transform="rotate(30 310 310)">
+      <line x1="310" y1="310" x2="310" y2="92" stroke="#fff" stroke-width="10" stroke-linecap="round" filter="url(#hg)"/>
+      <line x1="310" y1="310" x2="310" y2="350" stroke="#fff" stroke-width="10" stroke-linecap="round"/></g>
+    <circle cx="310" cy="310" r="16" fill="#fff"/>
+    <text id="clkdig" class="digital" x="310" y="410">13:00</text>
+  </svg>
+  <div class="track r" style="transition-delay:.6s">
+    <div class="line"></div><div class="void"></div>
+    <span class="lab" style="left:0">13:00 하교</span><span class="lab green" style="right:0">19:00 귀가</span>
+    <span class="lab amber" style="left:42%">아이 혼자 · 학원 뺑뺑이 · 할머니</span>
+  </div>
+</section>
+
+<!-- 3 숫자 -->
+<section class="slide" id="s-stats" aria-label="숫자로 본 문제" style="--cx:20%;--cy:30%">
+  <div class="kicker r">The numbers</div>
+  <h2 class="r" style="margin-top:22px;transition-delay:.15s">학원은 선택이 아니라 <span class="grad">돌봄</span>입니다.</h2>
+  <div class="stats">
+    <div class="stat glass r" style="transition-delay:.3s"><div><span class="n tab blue" data-count="84.4" data-dec="1">0</span><span class="u blue">%</span></div><div class="t">초등학생<br>사교육 참여율 (2025)</div><div class="fill" style="--w:84.4%;background:var(--blue)"></div></div>
+    <div class="stat glass r" style="transition-delay:.45s"><div><span class="n tab cyan" style="color:var(--cyan)" data-count="51.2" data-dec="1">0</span><span class="u" style="color:var(--cyan)">만원</span></div><div class="t">참여 학생 1인당<br>월 사교육비</div><div class="fill" style="--w:51%;background:var(--cyan)"></div></div>
+    <div class="stat glass r" style="transition-delay:.6s"><div><span class="n tab green" data-count="61.2" data-dec="1">0</span><span class="u green">%</span></div><div class="t">막내가 7~12세인 가구<br>맞벌이 비율</div><div class="fill" style="--w:61.2%;background:var(--green)"></div></div>
+    <div class="stat glass r" style="transition-delay:.75s"><div><span class="n tab amber" data-count="150">0</span><span class="u amber">만원</span></div><div class="t">초1 '방어형 시간표'<br>아이 1명 월 최대</div><div class="fill" style="--w:100%;background:var(--amber)"></div></div>
+  </div>
+  <div class="src">출처: 교육부·국가데이터처 2025 초중고 사교육비조사 · 지역별고용조사 2025 하반기 · 파이낸셜뉴스 2026.11</div>
+</section>
+
+<!-- 4 네트워크 -->
+<section class="slide" id="s-net" aria-label="정보는 놀이터에서 돈다" style="--cx:80%;--cy:50%">
+  <div class="kicker r">Information asymmetry</div>
+  <h2 class="r" style="margin-top:22px;max-width:700px;transition-delay:.15s">정보는<br><span class="grad">놀이터</span>에서<br>돕니다.</h2>
+  <p class="lead r" style="margin-top:34px;max-width:640px;transition-delay:.35s">"그 태권도 셔틀 학교 앞에 서?"<br>답은 단톡방과 맘카페에만 있습니다.<br><span class="amber">그리고 그 방에, 퇴근이 늦은 엄마는 없습니다.</span></p>
+  <p class="r" style="margin-top:28px;font-size:22px;color:var(--faint);max-width:640px;transition-delay:.5s">게다가 맘카페 180곳에 가짜 후기 2.6만 건 — 광고주에 학원 포함 (2019)</p>
+  <svg class="net" viewBox="0 0 820 740" aria-hidden="true" id="netsvg"></svg>
+</section>
+
+<!-- 5 경쟁 지도 -->
+<section class="slide" id="s-map" aria-label="시장의 빈자리" style="--cx:50%;--cy:80%">
+  <div class="kicker r">Landscape</div>
+  <h2 class="r" style="margin-top:22px;font-size:60px;transition-delay:.15s">모두 <span class="dim">목록</span>을 만들었고, 아무도 <span class="grad">하루</span>를 설계하지 않았습니다.</h2>
+  <svg class="quad" viewBox="0 0 1360 560" aria-hidden="true">
+    <line x1="680" y1="10" x2="680" y2="550" stroke="rgba(255,255,255,.14)" stroke-width="2"/>
+    <line x1="20" y1="280" x2="1340" y2="280" stroke="rgba(255,255,255,.14)" stroke-width="2"/>
+    <text x="30" y="270" fill="#5b6787" font-size="20" font-weight="700">← 학원 한 곳의 정보</text>
+    <text x="1330" y="270" fill="#5b6787" font-size="20" font-weight="700" text-anchor="end">아이의 하루 동선 →</text>
+    <text x="692" y="30" fill="#5b6787" font-size="20" font-weight="700">인증된 동네 신뢰 ↑</text>
+    <text x="692" y="545" fill="#5b6787" font-size="20" font-weight="700">광고·검색 순위 ↓</text>
+    <g font-size="22" font-weight="700" fill="#cfd8f5">
+      <g class="qdot" style="animation-delay:.6s"><circle cx="210" cy="420" r="16" fill="#60a5fa"/><text x="236" y="428">네이버·카카오맵</text></g>
+      <g class="qdot" style="animation-delay:.75s"><circle cx="300" cy="350" r="16" fill="#60a5fa"/><text x="326" y="358">클래스업 · 학원비 사이트</text></g>
+      <g class="qdot" style="animation-delay:.9s"><circle cx="150" cy="330" r="16" fill="#60a5fa"/><text x="40" y="310">오늘학교</text></g>
+      <g class="qdot" style="animation-delay:1.05s"><circle cx="230" cy="150" r="16" fill="#a78bfa"/><text x="256" y="158">맘카페 (가입·등업 장벽)</text></g>
+      <g class="qdot" style="animation-delay:1.2s"><circle cx="470" cy="200" r="16" fill="#a78bfa"/><text x="496" y="208">당근 동네생활</text></g>
+      <g class="qdot" style="animation-delay:1.35s"><circle cx="900" cy="410" r="16" fill="#22d3ee"/><text x="926" y="418">째깍악어 · 자란다 · 맘시터 (사람 매칭)</text></g>
+      <g class="qdot" style="animation-delay:1.5s"><circle cx="420" cy="420" r="16" fill="#fbbf24"/><text x="446" y="428">塾ナビ (일본)</text></g>
+      <g class="qdot" style="animation-delay:1.65s"><circle cx="880" cy="480" r="16" fill="#fbbf24"/><text x="906" y="488">Cozi · GoKid (미국, 일정)</text></g>
+    </g>
+    <circle class="halo" cx="1060" cy="130" r="40" fill="none" stroke="#34d399" stroke-width="4"/>
+    <g class="star"><circle cx="1060" cy="130" r="30" fill="#34d399"/><path d="M1060 112l5 11 12 2-9 8 2 12-10-6-10 6 2-12-9-8 12-2z" fill="#062b1f"/>
+      <text x="1104" y="124" fill="#fff" font-size="34" font-weight="850">하원길</text><text x="1104" y="156" fill="#34d399" font-size="20" font-weight="700">하루 동선 × 인증 후기</text></g>
+  </svg>
+</section>
+
+<!-- 6 인사이트 -->
+<section class="slide spot" id="s-insight" aria-label="핵심 통찰">
+  <div class="kicker r">Insight</div>
+  <h2 class="r" style="margin-top:30px;font-size:84px;transition-delay:.2s"><span class="strike">"어떤 학원이 있지?"</span></h2>
+  <h2 class="r" style="margin-top:30px;font-size:96px;transition-delay:1.6s"><span class="grad">"13시부터 19시까지,<br>아이가 어디 있지?"</span></h2>
+  <p class="lead r" style="margin-top:50px;transition-delay:2.2s">학원 목록은 이미 공공데이터에 있습니다. 없는 건 <b style="color:var(--ink)">판단 정보</b>와 <b style="color:var(--ink)">동선</b>입니다.</p>
+</section>
+
+<!-- 7 데이터 지도 -->
+<section class="slide" id="s-data" aria-label="실제 데이터" style="--cx:70%;--cy:40%">
+  <div class="kicker r">Real public data · 용산구</div>
+  <h2 class="r" style="margin-top:22px;transition-delay:.15s"><span class="tab grad" data-count="277">0</span>곳,<br>모두 진짜입니다.</h2>
+  <p class="lead r" style="margin-top:24px;max-width:560px;font-size:26px;transition-delay:.3s">교육청 학원·교습소 242곳 + 구청 체육도장(태권도) 35곳 + 초등학교 15곳.<br>270곳은 건물 주소 단위 좌표.</p>
+  <div class="legend r" id="legend" style="transition-delay:.45s"></div>
+  <canvas id="mapcv" width="1800" height="1560"></canvas>
+</section>
+
+<!-- 8 세 기둥 -->
+<section class="slide" id="s-pillars" aria-label="제품" style="--cx:50%;--cy:0%">
+  <div class="kicker r">The product</div>
+  <h2 class="r" style="margin-top:22px;transition-delay:.15s">세 가지로 하루를 지킵니다.</h2>
+  <div class="pillars">
+    <div class="pillar glass r s" style="transition-delay:.35s"><div class="no">1</div><div class="ic" style="background:rgba(59,130,246,.18);color:var(--blue2)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></div>
+      <h3>하원 시간표 빌더</h3><p>하교부터 귀가까지 요일별 동선. 빈 시간, 걸어서 못 가는 간격, 형제 동선 충돌을 <b class="amber">먼저 경고</b>합니다.</p></div>
+    <div class="pillar glass r s" style="transition-delay:.5s"><div class="no">2</div><div class="ic" style="background:rgba(34,211,238,.16);color:var(--cyan)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg></div>
+      <h3>빈 시간 채우기</h3><p>비는 구간을 누르면 <b style="color:var(--cyan)">직전 장소 근처, 그 아이 학년에 맞는 곳</b>만 거리순으로. 광고 순서가 아닙니다.</p></div>
+    <div class="pillar glass r s" style="transition-delay:.65s"><div class="no">3</div><div class="ic" style="background:rgba(52,211,153,.16);color:var(--green)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></svg></div>
+      <h3>인증된 동네 후기</h3><p>같은 학교 학부모 + 수강 인증만. 별점 대신 <b class="green">초1 수용·셔틀 정류장·대기 공간</b> 같은 사실.</p></div>
+  </div>
+</section>
+
+<!-- 9 데모 -->
+<section class="slide" id="s-demo" aria-label="실제 동작" style="--cx:10%;--cy:60%">
+  <div class="kicker r">Watch it work</div>
+  <h2 class="r" style="margin-top:22px;transition-delay:.15s">월요일, 첫째(초1)의 오후.</h2>
+  <div class="tl">
+    <div class="axis tab"><span>13:00</span><span>14:00</span><span>15:00</span><span>16:00</span><span>17:00</span><span>18:00</span><span>19:00</span></div>
+    <div class="lane" style="top:90px"><div class="nm">첫째 · 서울금양초 1학년</div><div class="rail"></div>
+      <div class="blk" data-t="600" style="left:1.6%;width:21.6%;background:linear-gradient(135deg,#1d4ed8,#3b82f6)">정무 태권도<small>13:10–14:20 · 도보 4분</small></div>
+      <div class="blk" data-t="1100" style="left:33.3%;width:25%;background:linear-gradient(135deg,#0e7490,#22d3ee)">영어교습소<small>15:00–16:30 · 셔틀</small></div>
+      <div class="gap" data-t="1800" data-fill="4200" style="left:58.3%;width:41.7%">2시간 30분 비어요</div>
+      <div class="blk" data-t="4200" style="left:59.6%;width:22%;background:linear-gradient(135deg,#047857,#34d399)">음악학원<small>16:40–18:00 · 도보 6분</small></div>
+      <div class="blk" data-t="4800" style="left:83.3%;width:16.7%;background:linear-gradient(135deg,#6d28d9,#a78bfa)">할머니 댁<small>18:00–19:00</small></div>
+    </div>
+    <div class="lane" style="top:250px"><div class="nm">둘째 · 병설유치원 6세</div><div class="rail"></div>
+      <div class="blk" data-t="1400" style="left:33.3%;width:16.7%;background:linear-gradient(135deg,#9d174d,#f472b6)">미술<small>15:20–16:20 · 보호자</small></div>
+      <div class="blk" data-t="5200" style="left:54%;width:46%;background:linear-gradient(135deg,#6d28d9,#a78bfa)">할머니 픽업 · 할머니 댁<small>16:20–19:00</small></div>
+    </div>
+  </div>
+  <div class="status" id="demo-status"><span class="amber">⚠</span><span>16:30~19:00 맡아줄 곳이 없어요</span></div>
+  <div class="meter"><span id="demo-meter"></span></div>
+</section>
+
+<!-- 10 시작 흐름 -->
+<section class="slide" id="s-flow" aria-label="시작 흐름" style="--cx:0%;--cy:50%">
+  <div class="kicker r">Onboarding · 3 minutes</div>
+  <h2 class="r" style="margin-top:22px;transition-delay:.15s">로그인부터 첫 빈 시간까지, <span class="grad">6단계.</span></h2>
+  <div class="steps">
+    <div class="track"><span></span></div>
+    <div class="step glass r" style="transition-delay:.4s"><div class="k">1 / 6</div><h3>우리 동네</h3><p>용산구부터.</p></div>
+    <div class="step glass r" style="transition-delay:.55s"><div class="k">2 / 6</div><h3>아이</h3><p>별명과 학년.<br>서버로 안 보냄.</p></div>
+    <div class="step glass r" style="transition-delay:.7s"><div class="k">3 / 6</div><h3>학교</h3><p>15개 초등학교 검색, 유치원은 직접.</p></div>
+    <div class="step glass r" style="transition-delay:.85s"><div class="k">4 / 6</div><h3>하교 시각</h3><p>타이핑 대신 탭.</p><div class="chips"><span>4교시</span><span>5교시</span><span>늘봄 후</span></div></div>
+    <div class="step glass r" style="transition-delay:1s"><div class="k">5 / 6</div><h3>엄마 귀가</h3><p>요일별, 할머니 메모.</p></div>
+    <div class="step glass r" style="transition-delay:1.15s"><div class="k">6 / 6</div><h3>다니는 곳</h3><p>건너뛰어도 OK.</p></div>
+  </div>
+  <p class="lead r" style="margin-top:56px;transition-delay:1.6s">완료 화면: <b class="amber">"이번 주 맡아줄 곳이 없는 시간 30시간 50분"</b> → 가장 긴 빈 시간 채우기</p>
+</section>
+
+<!-- 11 상태도 -->
+<section class="slide" id="s-life" aria-label="다니는 동안" style="--cx:50%;--cy:50%">
+  <div class="kicker r">Life happens</div>
+  <h2 class="r" style="margin-top:22px;transition-delay:.15s">학원은 바뀌고, 그만두고, 다시 시작합니다.</h2>
+  <svg viewBox="0 0 1440 560" aria-hidden="true">
+    <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="rgba(147,197,253,.7)"/></marker>
+      <filter id="g2"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+    <path class="ed" d="M300 140 C 420 140, 440 140, 560 140"/><text class="el" x="430" y="120">시작일이 되면</text>
+    <path class="ed" d="M800 140 C 940 140, 960 140, 1080 140"/><text class="el" x="940" y="120">그만두기 · 다른 학원으로</text>
+    <path class="ed" d="M1160 200 C 1160 300, 1160 300, 1160 330"/><text class="el" x="1270" y="275">마지막 날이 지나면</text>
+    <path class="ed" d="M1080 170 C 960 230, 860 230, 800 180"/><text class="el" x="940" y="245">그만두기 취소</text>
+    <path class="ed" d="M760 190 C 820 330, 940 390, 1078 390"/><text class="el" x="790" y="400">오늘부터 그만두기</text>
+    <path class="ed" d="M660 90 C 600 10, 840 10, 780 90"/><text class="el" x="720" y="20">요일·시간 바꾸기</text>
+    <path class="ed" d="M1240 400 C 1320 400, 1320 480, 1360 480"/><text class="el" x="1300" y="520">기록 + 후기 요청</text>
+    <g class="st"><rect x="100" y="100" width="200" height="80" rx="40"/><text x="200" y="152">시작 예정</text></g>
+    <g class="st hot"><rect x="560" y="90" width="240" height="100" rx="50"/><text x="680" y="152">다니는 중</text></g>
+    <g class="st"><rect x="1080" y="100" width="220" height="80" rx="40"/><text x="1190" y="152">종료 예정</text></g>
+    <g class="st"><rect x="1080" y="340" width="220" height="100" rx="50"/><text x="1190" y="402">끝남</text></g>
+    <circle class="traveler" id="trav" r="12" fill="#fbbf24" filter="url(#g2)"/>
+  </svg>
+  <p class="r" style="position:absolute;left:120px;bottom:70px;font-size:24px;color:var(--dim);transition-delay:.5s">그만두는 순간 <b class="amber">다음 달 시간표에 생긴 빈 시간</b>을 먼저 보여주고, 바로 그때 <b class="green">가장 솔직한 후기</b>를 요청합니다.</p>
+</section>
+
+<!-- 12 신뢰 -->
+<section class="slide" id="s-trust" aria-label="신뢰와 개인정보" style="--cx:100%;--cy:0%">
+  <div class="kicker r">Trust by design</div>
+  <h2 class="r" style="margin-top:22px;transition-delay:.15s">광고 대신 <span class="grad">증명</span>.</h2>
+  <div class="trust">
+    <div class="t glass r l" style="transition-delay:.3s"><div class="ic" style="background:rgba(52,211,153,.16);color:var(--green)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/></svg></div><div><h3>아이 정보는 휴대폰에만</h3><p>이름·학교·시간표는 서버로 보내지 않습니다. 만 14세 미만 개인정보를 처음부터 받지 않는 설계.</p></div></div>
+    <div class="t glass r l" style="transition-delay:.45s"><div class="ic" style="background:rgba(59,130,246,.16);color:var(--blue2)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 2v20l3-2 3 2 2-2 2 2 3-2 3 2V2l-3 2-3-2-2 2-2-2-3 2Z"/></svg></div><div><h3>같은 학교 + 수강 인증</h3><p>동네 인증한 학부모가, 영수증으로 다닌 걸 증명해야 씁니다. 학원당 한 번.</p></div></div>
+    <div class="t glass r l" style="transition-delay:.6s"><div class="ic" style="background:rgba(251,191,36,.16);color:var(--amber)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg></div><div><h3>혜택 받은 후기는 표시</h3><p>원비 할인·선물을 받았다면 라벨로 공개 (표시·광고법).</p></div></div>
+    <div class="t glass r l" style="transition-delay:.75s"><div class="ic" style="background:rgba(248,113,113,.16);color:var(--red)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1zM4 22v-7"/></svg></div><div><h3>신고 즉시 가림</h3><p>임시조치 후 운영자 검토. 별점 대신 사실 항목이라 비방 여지도 작습니다.</p></div></div>
+  </div>
+</section>
+
+<!-- 13 수익 -->
+<section class="slide" id="s-bm" aria-label="수익 모델" style="--cx:50%;--cy:100%">
+  <div class="kicker r">Business model</div>
+  <h2 class="r" style="margin-top:22px;transition-delay:.15s">엄마는 무료. <span class="grad">학원이 원하는 건 이미 엄마 손에.</span></h2>
+  <div class="flowchart">
+    <svg viewBox="0 0 1360 480" style="position:absolute;inset:0;width:100%;height:100%" aria-hidden="true">
+      <path id="m1" d="M370 140 C 560 60, 800 60, 990 140" stroke="rgba(251,191,36,.35)" stroke-width="3" fill="none" stroke-dasharray="8 10"/>
+      <path id="m2" d="M990 330 C 800 420, 560 420, 370 330" stroke="rgba(52,211,153,.35)" stroke-width="3" fill="none" stroke-dasharray="8 10"/>
+      <path id="m3" d="M1180 330 C 1180 400, 1180 420, 1180 440" stroke="rgba(167,139,250,.35)" stroke-width="3" fill="none"/>
+      <filter id="cg"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+      <circle r="10" fill="#fbbf24" filter="url(#cg)"><animateMotion dur="2.6s" repeatCount="indefinite" rotate="auto"><mpath href="#m1"/></animateMotion></circle>
+      <circle r="10" fill="#fbbf24" filter="url(#cg)"><animateMotion dur="2.6s" begin="1.3s" repeatCount="indefinite"><mpath href="#m1"/></animateMotion></circle>
+      <circle r="10" fill="#34d399" filter="url(#cg)"><animateMotion dur="3s" repeatCount="indefinite"><mpath href="#m2"/></animateMotion></circle>
+    </svg>
+    <div class="actor glass r" style="left:20px;top:150px;transition-delay:.3s"><h3>워킹맘</h3><p>무료<br>시간표 · 찾기 · 후기</p></div>
+    <div class="actor glass r" style="right:20px;top:110px;transition-delay:.45s"><h3>학원</h3><p>프로필·셔틀·상담 관리 SaaS<br>교습비 표시 의무 지원</p></div>
+    <div class="money r" style="left:520px;top:20px;background:rgba(251,191,36,.14);color:var(--amber);transition-delay:.8s">① 상담·체험 신청 → 성과 수수료</div>
+    <div class="money r" style="left:560px;top:420px;background:rgba(52,211,153,.14);color:var(--green);transition-delay:1s">② 시간표·정류장 정확도 ↑ → 학원 SaaS 구독</div>
+    <div class="money r" style="right:20px;bottom:-40px;background:rgba(167,139,250,.14);color:var(--violet);transition-delay:1.2s">③ 기업 복지 B2B (워킹맘 직원)</div>
+  </div>
+  <div class="src">피할 것: 구독 패스(KidPass 폐업) · 광고비 순위(신뢰 붕괴) · 리드당 과금만(Winnie가 구독으로 전환)</div>
+</section>
+
+<!-- 14 검증 -->
+<section class="slide" id="s-proof" aria-label="검증" style="--cx:0%;--cy:100%">
+  <div class="kicker r">Not a mockup of a mockup</div>
+  <h2 class="r" style="margin-top:22px;transition-delay:.15s">흐름도의 모든 화살표를<br><span class="grad">실제 브라우저로</span> 눌러봤습니다.</h2>
+  <div class="grid32 r" id="grid32" style="transition-delay:.4s"></div>
+  <p class="r" style="margin-top:14px;font-size:20px;color:var(--faint);transition-delay:.5s">design/flow.md의 화살표 32개 — 각각을 일으키는 실제 클릭이 있는 E2E 단계로 대조</p>
+  <ul class="bugs r" style="transition-delay:.7s" id="bugs">
+    <li>아이콘 크기 누락 → 학원 이름이 세로로 한 글자씩</li>
+    <li>가짜 전화번호 02-000-0000 66곳 노출</li>
+    <li>번호 없이 인증번호 화면 → 빠져나갈 수 없는 막다른 길</li>
+    <li>끝난 일정뿐인데 '다음 달' 전환이 계속 보임</li>
+  </ul>
+  <div class="nums">
+    <div class="glass r" style="transition-delay:.4s"><b class="tab green" data-count="50">0</b><span>단계 사용자 여정 E2E<br>(Chromium, 콘솔 오류 0)</span></div>
+    <div class="glass r" style="transition-delay:.55s"><b class="tab blue" data-count="76">0</b><span>화면 × 휴대폰·태블릿<br>레이아웃 위반 0</span></div>
+    <div class="glass r" style="transition-delay:.7s"><b class="tab" style="color:var(--cyan)" data-count="32">0</b><span>/ 32 흐름 화살표 검증<br>(트리거 = 실제 클릭)</span></div>
+  </div>
+</section>
+
+<!-- 15 로드맵 -->
+<section class="slide" id="s-road" aria-label="로드맵" style="--cx:0%;--cy:40%">
+  <div class="kicker r">Roadmap</div>
+  <h2 class="r" style="margin-top:22px;transition-delay:.15s">동네 하나에서, 전국으로.</h2>
+  <div class="road"><span></span></div>
+  <div class="ms r" style="left:120px;color:var(--green);transition-delay:.6s"><div class="dot" style="background:rgba(52,211,153,.18)">✓</div><h3 style="color:var(--ink)">지금 · 프로토타입</h3><p>용산구 277곳 · 흐름 검증 완료<br>워킹맘 10~15명 인터뷰로 가설 확인</p></div>
+  <div class="ms r" style="left:480px;color:var(--blue2);transition-delay:1.2s"><div class="dot" style="background:rgba(59,130,246,.18)">2</div><h3 style="color:var(--ink)">MVP · 한 동네</h3><p>실제 로그인·인증·후기 서버<br>학원이 시간표·셔틀 직접 입력</p></div>
+  <div class="ms r" style="left:840px;color:var(--cyan);transition-delay:1.8s"><div class="dot" style="background:rgba(34,211,238,.18)">3</div><h3 style="color:var(--ink)">학원 SaaS</h3><p>상담 신청·출결·하차 알림 통합<br>휴원·폐원 자동 감지 알림</p></div>
+  <div class="ms r" style="left:1200px;color:var(--violet);transition-delay:2.4s"><div class="dot" style="background:rgba(167,139,250,.18)">4</div><h3 style="color:var(--ink)">서울 → 전국</h3><p>NEIS 매주 갱신 · 학사일정 연동<br>기업 복지 B2B</p></div>
+</section>
+
+<!-- 16 마지막 -->
+<section class="slide spot" id="s-end" aria-label="마무리">
+  <h1 class="r b" style="transition-delay:.2s">엄마들 네트워크가 없어도,<br><span class="grad">하원길은 있습니다.</span></h1>
+  <div class="sig r" style="transition-delay:.9s"><div class="mark" style="width:52px;height:52px;border-radius:16px;background:linear-gradient(140deg,var(--blue),#1d4ed8);display:grid;place-items:center"><svg viewBox="0 0 64 64" width="32" height="32" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"><path d="M12 46c10-18 18-26 20-26s10 8 20 26"/></svg></div>하원길 · 하교부터 퇴근까지, 빈 시간 없이</div>
+  <p class="r" style="margin-top:28px;font-size:20px;color:var(--faint);transition-delay:1.2s">프로토타입: prototype/index.html · 흐름 설계: design/flow.md · 리서치: research/01-benchmark-report.md</p>
+</section>
+</main>
+
+<div id="hud"><span id="count" class="tab">1 / 16</span><nav id="dots" aria-label="슬라이드 목록"></nav><span class="keys">← → / 스페이스 · F 전체화면 · S 소리</span></div>
+<button class="navbtn" id="prev" aria-label="이전 슬라이드">‹</button>
+<button class="navbtn" id="next" aria-label="다음 슬라이드">›</button>
+
+<script src="../prototype/data.js"></script>
+<script>
+(() => {
+  'use strict'
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
+  const slides = [...document.querySelectorAll('.slide')]
+  const stage = document.getElementById('stage')
+  let cur = -1, timers = []
+  const later = (ms, fn) => timers.push(setTimeout(fn, reduce ? 0 : ms))
+
+  // ── 무대 크기 맞추기 ──
+  function fit() {
+    const s = Math.min(innerWidth / 1600, innerHeight / 900)
+    stage.style.transform = `scale(${s}) translate(-50%,-50%)`
+    stage.style.transformOrigin = '0 0'
+    stage.style.left = '50%'; stage.style.top = '50%'
+    stage.style.transform = `translate(-50%,-50%) scale(${s})`
+    stage.style.transformOrigin = '50% 50%'
+  }
+  addEventListener('resize', fit); fit()
+
+  // ── 배경: 흐르는 '길' ──
+  const bg = document.getElementById('bg'), bx = bg.getContext('2d')
+  let W, H, lines = []
+  function sizeBg() { W = bg.width = innerWidth * devicePixelRatio; H = bg.height = innerHeight * devicePixelRatio
+    lines = Array.from({ length: 26 }, (_, i) => ({ y: Math.random() * H, a: 20 + Math.random() * 80, f: .0006 + Math.random() * .0012, p: Math.random() * 6, s: .2 + Math.random() * .6, h: [217, 190, 160, 260][i % 4] })) }
+  sizeBg(); addEventListener('resize', sizeBg)
+  let hue = 0
+  function tick(t) {
+    bx.fillStyle = 'rgba(7,11,22,.22)'; bx.fillRect(0, 0, W, H)
+    for (const l of lines) {
+      bx.beginPath()
+      for (let x = 0; x <= W; x += 24) {
+        const y = l.y + Math.sin(x * l.f + t * .0003 * l.s + l.p) * l.a * devicePixelRatio
+        x ? bx.lineTo(x, y) : bx.moveTo(x, y)
+      }
+      bx.strokeStyle = `hsla(${l.h + hue},90%,65%,.05)`; bx.lineWidth = 1.4 * devicePixelRatio; bx.stroke()
+    }
+    if (!reduce) requestAnimationFrame(tick)
+  }
+  bx.fillStyle = '#070b16'; bx.fillRect(0, 0, W, H); requestAnimationFrame(tick)
+
+  // ── 숫자 올라가기 ──
+  function countUp(root) {
+    root.querySelectorAll('[data-count]').forEach((el) => {
+      const to = +el.dataset.count, dec = +(el.dataset.dec || 0), dur = +(el.dataset.dur || 1800), t0 = performance.now() + 350
+      const step = (t) => { const k = Math.min(1, Math.max(0, (t - t0) / dur)); const e = 1 - Math.pow(1 - k, 4)
+        el.textContent = (to * (reduce ? 1 : e)).toFixed(dec); if (k < 1 && !reduce) requestAnimationFrame(step) }
+      el.textContent = (0).toFixed(dec); requestAnimationFrame(step)
+    })
+  }
+
+  // ── 슬라이드별 연출 ──
+  const scenes = {
+    's-net': (el) => {
+      const svg = el.querySelector('#netsvg'); if (svg.childNodes.length) return
+      const N = [], cx = 420, cy = 360
+      for (let i = 0; i < 15; i++) { const a = i / 15 * Math.PI * 2, r = 140 + (i % 3) * 60; N.push([cx + Math.cos(a) * r * 1.05 - 90, cy + Math.sin(a) * r * .85 - 40]) }
+      let h = ''
+      N.forEach((a, i) => N.forEach((b, j) => { if (j > i && (j - i) % 15 < 4 && Math.hypot(a[0] - b[0], a[1] - b[1]) < 300) h += `<line class="edge" x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" style="animation-delay:${(.3 + (i + j) * .05).toFixed(2)}s"/>` }))
+      N.forEach((a, i) => { h += `<circle class="node" cx="${a[0]}" cy="${a[1]}" r="${10 + (i % 3) * 4}" fill="${['#60a5fa', '#22d3ee', '#a78bfa'][i % 3]}" style="animation-delay:${(.2 + i * .05).toFixed(2)}s"/>` })
+      const labels = [['단톡방', 0], ['맘카페', 5], ['놀이터', 10]]
+      labels.forEach(([t, i]) => { h += `<text class="node" x="${N[i][0] + 18}" y="${N[i][1] - 18}" fill="#cfd8f5" font-size="24" font-weight="700" style="animation-delay:1.2s">${t}</text>` })
+      for (let k = 0; k < 6; k++) { const a = N[k * 2], b = N[(k * 2 + 3) % 15]; h += `<circle class="msg" r="5" fill="#fff"><animateMotion dur="${2.2 + k * .3}s" repeatCount="indefinite" path="M${a[0]} ${a[1]} L${b[0]} ${b[1]}"/></circle>` }
+      const mx = 790, my = 700, nb = N.reduce((a, b) => (Math.hypot(b[0] - mx, b[1] - my) < Math.hypot(a[0] - mx, a[1] - my) ? b : a))
+      const hx = (mx + nb[0]) / 2, hy = (my + nb[1]) / 2
+      h += `<line class="node" x1="${mx}" y1="${my}" x2="${nb[0]}" y2="${nb[1]}" stroke="rgba(251,191,36,.45)" stroke-width="2.5" stroke-dasharray="6 9" style="animation-delay:2.4s"/>
+        <circle class="node" cx="${hx}" cy="${hy}" r="22" fill="#070b16" stroke="#f87171" stroke-width="3" style="animation-delay:2.7s"/>
+        <path class="node" d="M${hx - 9} ${hy - 9}L${hx + 9} ${hy + 9}M${hx + 9} ${hy - 9}L${hx - 9} ${hy + 9}" stroke="#f87171" stroke-width="4" stroke-linecap="round" style="animation-delay:2.7s"/>
+        <circle class="pulse" cx="${mx}" cy="${my}" r="20" fill="none" stroke="#fbbf24" stroke-width="3"/><circle class="node" cx="${mx}" cy="${my}" r="20" fill="#fbbf24" style="animation-delay:2.2s"/>
+        <text class="node" x="${mx}" y="${my + 56}" text-anchor="end" fill="#fbbf24" font-size="26" font-weight="800" style="animation-delay:2.4s">퇴근 19시의 엄마</text>`
+      svg.innerHTML = h
+    },
+    's-data': (el) => drawMap(el),
+    's-cliff': (el) => {
+      const arc = el.querySelector('#clkarc'), hand = el.querySelector('#clkhand'), dig = el.querySelector('#clkdig')
+      const hrs = el.querySelector('#clkhours'), voidEl = el.querySelector('.track .void'), q = el.querySelector('#clkq')
+      const sky = el.querySelector('.sky'), night = el.querySelector('.night'), ticks = el.querySelector('#ticks')
+      if (!ticks.childNodes.length) {
+        let h = ''
+        for (let k = 0; k < 60; k++) { const a = (k * 6 - 90) * Math.PI / 180, major = k % 5 === 0, r1 = major ? 228 : 238
+          h += `<line data-k="${k}" x1="${310 + Math.cos(a) * r1}" y1="${310 + Math.sin(a) * r1}" x2="${310 + Math.cos(a) * 246}" y2="${310 + Math.sin(a) * 246}" stroke="rgba(255,255,255,${major ? .35 : .12})" stroke-width="${major ? 4 : 2}" stroke-linecap="round"/>` }
+        ticks.innerHTML = h
+      }
+      const L = 2 * Math.PI * 262, ARC = L * 6 / 12, DUR = reduce ? 1 : 4200, START = 900
+      const tk = [...ticks.children]
+      tk.forEach((t) => (t.style.stroke = ''))
+      q.classList.remove('on'); hrs.textContent = '0'; voidEl.style.width = '0'
+      let t0 = null, lastHour = 0, done = false
+      const ease = (x) => (x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2)
+      const frame = (now) => {
+        if (!el.classList.contains('active')) return
+        if (t0 == null) t0 = now + START
+        const p = Math.max(0, Math.min(1, (now - t0) / DUR)), e = ease(p)
+        arc.setAttribute('stroke-dashoffset', String(L - ARC * e))
+        hand.setAttribute('transform', `rotate(${30 + 180 * e} 310 310)`)
+        const mins = Math.round(e * 360), hh = 13 + Math.floor(mins / 60), mm = mins % 60
+        dig.textContent = `${hh}:${String(mm).padStart(2, '0')}`
+        const hour = Math.floor(e * 6 + 1e-6)
+        hrs.textContent = String(hour)
+        voidEl.style.width = (e * 100) + '%'
+        sky.style.opacity = String(Math.sin(e * Math.PI) * .9)
+        night.style.opacity = String(e)
+        const k5 = 5 + Math.floor(e * 30) // 1시(5) → 7시(35) 눈금
+        tk.forEach((t, k) => { if (k >= 5 && k <= k5) { t.setAttribute('stroke', k % 5 === 0 ? '#fde68a' : 'rgba(251,191,36,.55)') } else t.setAttribute('stroke', `rgba(255,255,255,${k % 5 === 0 ? .35 : .12})`) })
+        if (hour > lastHour) { lastHour = hour; tick() }
+        if (p >= 1 && !done) {
+          done = true
+          const r = el.querySelector('.clock').getBoundingClientRect()
+          const d = document.createElement('div'); d.className = 'shock'; d.style.borderColor = 'rgba(251,191,36,.8)'
+          d.style.left = r.left + r.width / 2 + 'px'; d.style.top = r.top + r.height / 2 + 'px'; document.body.appendChild(d); setTimeout(() => d.remove(), 1500)
+          boom(1); later(500, () => q.classList.add('on'))
+        }
+        if (!done) requestAnimationFrame(frame)
+      }
+      requestAnimationFrame(frame)
+    },
+    's-demo': (el) => {
+      el.querySelectorAll('.blk').forEach((b) => b.classList.remove('in'))
+      const gap = el.querySelector('.gap'); gap.classList.remove('on', 'done'); gap.textContent = '2시간 30분 비어요'
+      const st = el.querySelector('#demo-status'), m = el.querySelector('#demo-meter')
+      st.innerHTML = '<span class="dim">계산 중…</span>'; m.style.width = '0'
+      el.querySelectorAll('.blk').forEach((b) => later(+b.dataset.t, () => { b.classList.add('in'); m.style.width = Math.min(100, parseFloat(m.style.width || 0) + 18) + '%' }))
+      later(+gap.dataset.t, () => { gap.classList.add('on'); st.innerHTML = '<span class="amber" style="font-size:36px">⚠</span><span class="amber">16:30~19:00 150분 동안 맡아줄 곳이 없어요</span><span class="dim" style="font-size:22px">→ [이 시간 채우기]</span>'; m.style.width = '55%' })
+      later(+gap.dataset.fill - 300, () => { gap.classList.remove('on'); gap.classList.add('done'); gap.textContent = '' })
+      later(5600, () => { st.innerHTML = '<span class="green" style="font-size:36px">✓</span><span class="green">빈 시간 없이 연결돼요</span><span class="dim" style="font-size:22px">월 예상 학원비 52만원</span>'; m.style.width = '100%' })
+    },
+    's-life': (el) => {
+      const t = el.querySelector('#trav')
+      const route = ['M200 140 C 360 140, 440 140, 620 140', 'M680 140 C 680 140, 680 140, 680 140', 'M800 140 C 940 140, 960 140, 1130 140', 'M1130 170 C 960 230, 860 230, 760 170', 'M760 190 C 820 330, 940 390, 1120 390', 'M1240 400 C 1320 400, 1320 480, 1360 480']
+      let i = 0
+      const go = () => { if (!el.classList.contains('active')) return; t.style.offsetPath = `path('${route[i % route.length]}')`; t.animate([{ offsetDistance: '0%' }, { offsetDistance: '100%' }], { duration: reduce ? 1 : 1300, easing: 'cubic-bezier(.65,0,.35,1)', fill: 'forwards' }); i++; later(1700, go) }
+      later(700, go)
+    },
+    's-proof': (el) => {
+      const g = el.querySelector('#grid32'); g.innerHTML = '<i></i>'.repeat(32)
+      ;[...g.children].forEach((c, k) => later(700 + k * 55 + (k < 24 ? 0 : 900), () => c.classList.add('ok')))
+      el.querySelectorAll('#bugs li').forEach((li, k) => { li.classList.remove('fixed'); later(1600 + k * 500, () => li.classList.add('fixed')) })
+    },
+  }
+
+  // ── 실제 데이터 지도 ──
+  function drawMap(el) {
+    const D = window.HAWON_DATA, cv = el.querySelector('#mapcv'), c = cv.getContext('2d')
+    if (!D) { c.fillStyle = '#9aa6c7'; c.font = '40px sans-serif'; c.fillText('data.js를 불러오지 못했어요', 100, 200); return }
+    const pts = D.academies.filter((a) => a.lat != null), sch = D.schools.filter((s) => s.lat != null)
+    const all = [...pts, ...sch]
+    const lat0 = Math.min(...all.map((p) => p.lat)), lat1 = Math.max(...all.map((p) => p.lat))
+    const lng0 = Math.min(...all.map((p) => p.lng)), lng1 = Math.max(...all.map((p) => p.lng))
+    const pad = 110, Wc = cv.width, Hc = cv.height
+    const sx = (Wc - pad * 2) / (lng1 - lng0), sy = (Hc - pad * 2) / ((lat1 - lat0) * 1.25)
+    const k = Math.min(sx, sy)
+    const X = (lng) => pad + (lng - lng0) * k + (Wc - pad * 2 - (lng1 - lng0) * k) / 2
+    const Y = (lat) => Hc - pad - (lat - lat0) * k * 1.25 - (Hc - pad * 2 - (lat1 - lat0) * k * 1.25) / 2
+    const COL = { sports: '#fbbf24', english: '#60a5fa', music: '#a78bfa', art: '#f472b6', dance: '#fb7185', math: '#22d3ee', reading: '#34d399', tutoring: '#93c5fd', coding: '#e879f9', etc: '#94a3b8', adult: '#475569', study_room: '#475569' }
+    const LAB = { sports: '태권도·체육', english: '영어', music: '음악', art: '미술', math: '수학', reading: '독서·논술', tutoring: '보습', dance: '발레·무용' }
+    const cnt = {}; pts.forEach((p) => (cnt[p.category] = (cnt[p.category] || 0) + 1))
+    el.querySelector('#legend').innerHTML = Object.entries(LAB).map(([k2, l]) => `<div><i style="background:${COL[k2]};box-shadow:0 0 10px ${COL[k2]}"></i>${l}<b class="tab">${cnt[k2] || 0}</b></div>`).join('')
+    const order = pts.slice().sort((a, b) => a.lng - b.lng)
+    const t0 = performance.now()
+    const frame = (t) => {
+      const e = reduce ? 1e9 : t - t0
+      c.clearRect(0, 0, Wc, Hc)
+      // 한강 방향 느낌의 은은한 그리드
+      c.strokeStyle = 'rgba(255,255,255,.04)'; c.lineWidth = 2
+      for (let g = 0; g < Wc; g += 90) { c.beginPath(); c.moveTo(g, 0); c.lineTo(g, Hc); c.stroke() }
+      for (let g = 0; g < Hc; g += 90) { c.beginPath(); c.moveTo(0, g); c.lineTo(Wc, g); c.stroke() }
+      // 학교에서 가까운 학원으로 '길'
+      const shown = Math.min(order.length, Math.floor(e / 9))
+      if (e > 2800) {
+        const a = Math.min(1, (e - 2800) / 1500)
+        sch.forEach((s) => {
+          const near = pts.map((p) => [p, (p.lat - s.lat) ** 2 + (p.lng - s.lng) ** 2]).sort((x, y) => x[1] - y[1]).slice(0, 4)
+          near.forEach(([p]) => { c.strokeStyle = `rgba(52,211,153,${.35 * a})`; c.lineWidth = 2.5; c.beginPath(); c.moveTo(X(s.lng), Y(s.lat)); c.lineTo(X(p.lng), Y(p.lat)); c.stroke() })
+        })
+      }
+      for (let i = 0; i < shown; i++) {
+        const p = order[i], age = e - i * 9, r = 7 + Math.max(0, 14 - age / 30)
+        const col = COL[p.category] || '#94a3b8'
+        c.shadowColor = col; c.shadowBlur = 18; c.fillStyle = col
+        c.beginPath(); c.arc(X(p.lng), Y(p.lat), r, 0, 7); c.fill()
+      }
+      c.shadowBlur = 0
+      if (e > 2500) {
+        const a = Math.min(1, (e - 2500) / 800)
+        sch.forEach((s, i) => {
+          const pr = 24 + Math.sin(e / 400 + i) * 4
+          c.strokeStyle = `rgba(255,255,255,${.9 * a})`; c.lineWidth = 4; c.beginPath(); c.arc(X(s.lng), Y(s.lat), pr, 0, 7); c.stroke()
+          c.fillStyle = `rgba(255,255,255,${a})`; c.beginPath(); c.arc(X(s.lng), Y(s.lat), 7, 0, 7); c.fill()
+        })
+        c.font = '700 30px Pretendard Variable, sans-serif'; c.fillStyle = `rgba(207,216,245,${a})`
+        c.fillText('○ 초등학교 15곳 · 초록 선 = 가장 가까운 학원', 40, Hc - 40)
+      }
+      if (el.classList.contains('active') && !reduce) requestAnimationFrame(frame)
+    }
+    requestAnimationFrame(frame)
+  }
+
+  // ── 시네마틱 연출 ──
+  const TINT = ['rgba(59,130,246,.26)', 'rgba(251,191,36,.18)', 'rgba(34,211,238,.18)', 'rgba(167,139,250,.2)', 'rgba(52,211,153,.16)', 'rgba(255,255,255,.08)', 'rgba(59,130,246,.24)', 'rgba(34,211,238,.2)', 'rgba(52,211,153,.2)', 'rgba(59,130,246,.2)', 'rgba(251,191,36,.14)', 'rgba(52,211,153,.18)', 'rgba(251,191,36,.16)', 'rgba(34,211,238,.2)', 'rgba(167,139,250,.2)', 'rgba(59,130,246,.3)']
+  const FLARE = new Set(['s-title', 's-insight', 's-data', 's-end', 's-cliff'])
+  const tintEl = document.getElementById('tint'), flare = document.getElementById('flare')
+  function cine(s, i) {
+    tintEl.style.setProperty('--tc', TINT[i % TINT.length])
+    tintEl.style.setProperty('--tx', (20 + (i * 37) % 60) + '%'); tintEl.style.setProperty('--ty', (25 + (i * 23) % 50) + '%')
+    later(1900, () => s.classList.add('settled'))
+    if (FLARE.has(s.id)) { flare.classList.remove('go'); flare.style.setProperty('--fy', (38 + (i * 7) % 20) + '%'); void flare.offsetWidth; later(700, () => flare.classList.add('go')) }
+    const big = s.querySelector('[data-count]')
+    if (big) later(1000, () => { const r = big.getBoundingClientRect(); const d = document.createElement('div'); d.className = 'shock'; d.style.left = r.left + r.width / 2 + 'px'; d.style.top = r.top + r.height / 2 + 'px'; document.body.appendChild(d); setTimeout(() => d.remove(), 1500) })
+    boom(FLARE.has(s.id) ? 1 : .55)
+  }
+  // 필름 그레인
+  const gr = document.getElementById('grain'), gx = gr.getContext('2d')
+  gr.width = 320; gr.height = 180
+  const grainTick = () => { const im = gx.createImageData(320, 180); for (let k = 0; k < im.data.length; k += 4) { const v = Math.random() * 255; im.data[k] = im.data[k + 1] = im.data[k + 2] = v; im.data[k + 3] = 255 } gx.putImageData(im, 0, 0); if (!reduce) setTimeout(() => requestAnimationFrame(grainTick), 70) }
+  grainTick()
+  // 마우스 시차: 카드·그래픽 층을 서로 다르게
+  addEventListener('mousemove', (e) => {
+    if (reduce) return
+    const nx = e.clientX / innerWidth - .5, ny = e.clientY / innerHeight - .5
+    const a = slides[cur]; if (!a) return
+    a.querySelectorAll('svg, canvas, .glass, .stats, .pillars, .trust').forEach((el, k) => { el.classList.add('depth'); const z = (k % 3 + 1) * 6; el.style.translate = `${-nx * z}px ${-ny * z}px` })
+  })
+  // 소리(기본 꺼짐): 장면 진입 시 낮은 울림
+  let ac = null, soundOn = false
+  const sBtn = document.getElementById('sound')
+  function toggleSound() { soundOn = !soundOn; if (soundOn && !ac) ac = new (window.AudioContext || window.webkitAudioContext)(); sBtn.textContent = soundOn ? '소리 켜짐 · S' : '소리 꺼짐 · S'; sBtn.setAttribute('aria-pressed', soundOn); if (soundOn) boom(1) }
+  sBtn.onclick = toggleSound
+  function tick() {
+    if (!soundOn || !ac) return
+    const t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain()
+    o.type = 'square'; o.frequency.setValueAtTime(1800, t); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.08, t + .005); g.gain.exponentialRampToValueAtTime(.0001, t + .06)
+    o.connect(g).connect(ac.destination); o.start(t); o.stop(t + .07)
+  }
+  function boom(gain) {
+    if (!soundOn || !ac) return
+    const t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain(), o2 = ac.createOscillator(), g2 = ac.createGain()
+    o.type = 'sine'; o.frequency.setValueAtTime(110, t); o.frequency.exponentialRampToValueAtTime(38, t + 1.6)
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(.5 * gain, t + .04); g.gain.exponentialRampToValueAtTime(.0001, t + 2.4)
+    o2.type = 'triangle'; o2.frequency.setValueAtTime(660, t); g2.gain.setValueAtTime(.0001, t); g2.gain.exponentialRampToValueAtTime(.05 * gain, t + .3); g2.gain.exponentialRampToValueAtTime(.0001, t + 3.5)
+    o.connect(g).connect(ac.destination); o2.connect(g2).connect(ac.destination); o.start(t); o2.start(t); o.stop(t + 2.5); o2.stop(t + 3.6)
+  }
+
+  // ── 이동 ──
+  const dots = document.getElementById('dots')
+  dots.innerHTML = slides.map((s, i) => `<button aria-label="${i + 1}. ${s.getAttribute('aria-label')}"></button>`).join('')
+  dots.querySelectorAll('button').forEach((b, i) => b.onclick = () => show(i))
+  function show(i) {
+    i = Math.max(0, Math.min(slides.length - 1, i))
+    if (i === cur) return
+    timers.forEach(clearTimeout); timers = []
+    const prev = slides[cur]
+    if (prev) { prev.classList.remove('active'); prev.classList.add('leaving'); setTimeout(() => prev.classList.remove('leaving'), 900) }
+    const s = slides[i]
+    s.classList.remove('leaving', 'settled'); void s.offsetWidth; s.classList.add('active')
+    cine(s, i)
+    cur = i
+    countUp(s)
+    if (scenes[s.id]) scenes[s.id](s)
+    document.getElementById('bar').style.width = ((i + 1) / slides.length * 100) + '%'
+    document.getElementById('count').textContent = `${i + 1} / ${slides.length}`
+    dots.querySelectorAll('button').forEach((b, k) => b.setAttribute('aria-current', k === i))
+    history.replaceState(null, '', '#' + (i + 1))
+  }
+  addEventListener('keydown', (e) => {
+    if (['ArrowRight', 'PageDown', ' ', 'Enter'].includes(e.key)) { e.preventDefault(); show(cur + 1) }
+    if (['ArrowLeft', 'PageUp', 'Backspace'].includes(e.key)) { e.preventDefault(); show(cur - 1) }
+    if (e.key === 'Home') show(0); if (e.key === 'End') show(slides.length - 1)
+    if (e.key === 's' || e.key === 'S') toggleSound()
+    if (e.key === 'f' || e.key === 'F') document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.()
+  })
+  document.getElementById('prev').onclick = () => show(cur - 1)
+  document.getElementById('next').onclick = () => show(cur + 1)
+  let tx = null
+  addEventListener('touchstart', (e) => (tx = e.touches[0].clientX), { passive: true })
+  addEventListener('touchend', (e) => { if (tx == null) return; const d = e.changedTouches[0].clientX - tx; if (Math.abs(d) > 50) show(cur + (d < 0 ? 1 : -1)); tx = null })
+  show(Math.max(0, (parseInt(location.hash.slice(1)) || 1) - 1))
+})()
+</script>
+</body>
+</html>
